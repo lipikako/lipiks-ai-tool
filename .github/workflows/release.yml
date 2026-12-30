@@ -1,0 +1,64 @@
+# When the version number in package.json goes up, this builds Lipiks on Windows,
+# tests it, and publishes it. Everyone's update button then finds it.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Is this a new version?
+        id: v
+        run: |
+          $full = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $short = $full -replace '\.0$', ''
+          $tags = gh release list --limit 200 --json tagName --jq '.[].tagName'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the list of releases.' }
+          $new = $tags -notcontains "v$short"
+          "version=$short" >> $env:GITHUB_OUTPUT
+          "new=$($new.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+      - run: npm ci
+      - name: Point updates at this repository
+        run: npm pkg set "updates.repo=$env:GITHUB_REPOSITORY"
+      - run: npm run ui
+      - name: Test the app on Windows
+        run: |
+          node node_modules/electron/install.js
+          node test/smoke.js
+      - name: Build the installer
+        run: npx electron-builder --win nsis --x64 --publish never --config.directories.output=release
+      - name: Install it and open it
+        run: |
+          $exe = (Resolve-Path 'release/Lipiks-AI-Tool-Setup.exe').Path
+          Start-Process $exe -ArgumentList '/S' -Wait
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\lipiks-ai-tool\Lipiks AI Tool.exe'
+          if (-not (Test-Path $app)) { $app = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Lipiks AI Tool.exe' | Select-Object -First 1).FullName }
+          if (-not $app) { throw 'The installer ran, but the app is missing.' }
+          $p = Start-Process $app -PassThru; Start-Sleep 12
+          if ($p.HasExited) { throw "The installed app closed by itself (code $($p.ExitCode))." }
+          Stop-Process -Id $p.Id -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-test
+          path: test/out/*.png
+          if-no-files-found: ignore
+      - name: Publish
+        if: steps.v.outputs.new == 'true'
+        run: gh release create "v${{ steps.v.outputs.version }}" release/Lipiks-AI-Tool-Setup.exe --title "Lipiks AI Tool ${{ steps.v.outputs.version }}" --notes-file NOTES.md --target $env:GITHUB_SHA

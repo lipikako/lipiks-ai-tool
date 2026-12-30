@@ -1,0 +1,3 @@
+#!/bin/bash
+echo -e "\e[36mstand-in agent\e[0m ready in $PWD ($(tput cols)x$(tput lines))"
+while IFS= read -r -p "> " l; do echo "you said: $l"; [ "$l" = quit ] && exit 0; done

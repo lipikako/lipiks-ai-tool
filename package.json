@@ -1,0 +1,103 @@
+{
+  "name": "lipiks-ai-tool",
+  "productName": "Lipiks AI Tool",
+  "version": "1.54.0",
+  "description": "Message ChatGPT, Claude, Gemini, Grok, DeepSeek, OpenCode, Freebuff, Qoder and ZCode from one window.",
+  "author": "Lipiks",
+  "private": true,
+  "main": "src/main/main.js",
+  "scripts": {
+    "ui": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "dist": "node build.mjs && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "node-pty": "^1.1.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/funnel-display": "^6.0.0",
+    "@fontsource-variable/funnel-sans": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@preact/signals": "^2.12.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "dompurify": "^3.5.2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "highlight.js": "^11.13.0",
+    "lucide-preact": "^1.96.0",
+    "marked": "^18.4.5",
+    "playwright-core": "^1.66.1",
+    "preact": "^11.3.0"
+  },
+  "build": {
+    "appId": "com.lipiks.aitool",
+    "productName": "Lipiks AI Tool",
+    "copyright": "Lipiks",
+    "directories": {
+      "output": "/tmp/release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/main/**",
+      "dist-ui/**",
+      "build/icon.ico",
+      "build/icon.png",
+      "package.json",
+      "!**/*.map",
+      "!node_modules/node-pty/{build,deps,src,scripts,third_party}/**",
+      "!node_modules/node-pty/prebuilds/{darwin-*,win32-arm64}/**",
+      "!node_modules/node-addon-api/**",
+      "!**/*.pdb",
+      "!**/*.test.js"
+    ],
+    "asarUnpack": [
+      "node_modules/node-pty/**"
+    ],
+    "npmRebuild": false,
+    "electronLanguages": [
+      "en-US",
+      "en-GB"
+    ],
+    "compression": "maximum",
+    "electronFuses": {
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Lipiks-AI-Tool-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Lipiks AI Tool",
+      "runAfterFinish": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    },
+    "publish": null,
+    "linux": {
+      "target": "dir",
+      "icon": "build/icon.png",
+      "category": "Utility"
+    }
+  },
+  "updates": {
+    "repo": "lipikako/lipiks-ai-tool"
+  }
+}
